@@ -1,0 +1,21 @@
+{
+  "configurations": [
+    {
+      "name": "Win32",
+      "includePath": [
+        "${workspaceFolder}/include",
+        "${workspaceFolder}/src"
+      ],
+      "defines": [
+        "DEBUG",
+        "ATLAS_WIDTH",
+        "ATLAS_HEIGHT",
+        "ATLAS_TILE_SIZE",
+        "WINDOW_WIDTH",
+        "WINDOW_HEIGHT"
+      ],
+      "cStandard": "c23"
+    }
+  ],
+  "version": 4
+}
