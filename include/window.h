@@ -23,13 +23,13 @@
 #ifndef WINDOW_HEIGHT
 #error "WINDOW_HEIGHT definition is required"
 #endif
-#define ATLAS_NDC_X (1.f / ATLAS_WIDTH)
-#define ATLAS_NDC_Y (1.f / ATLAS_HEIGHT)
-#define WINDOW_NDC_X (2.f / WINDOW_WIDTH)
-#define WINDOW_NDC_Y (2.f / WINDOW_HEIGHT)
+#define ATLAS_NDC_X (1.f / (f32)ATLAS_WIDTH)
+#define ATLAS_NDC_Y (1.f / (f32)ATLAS_HEIGHT)
+#define WINDOW_NDC_X (2.f / (f32)WINDOW_WIDTH)
+#define WINDOW_NDC_Y (2.f / (f32)WINDOW_HEIGHT)
 
 typedef struct vertex_t {
-  f32 x, y; // position
+  f32 x, y;
   union {
     f32 texcoord[2];
     f32 color[4];
@@ -61,13 +61,6 @@ void window_rect_fill(
   f32 x0, f32 y0, f32 x1, f32 y1,
   f32 r, f32 g, f32 b, f32 a
 );
-void tile_draw(
-  f32 x0, f32 y0, f32 x1, f32 y1,
-  u8 tile_x, u8 tile_y,
-  u8 flags
-);
-void text_draw(const char* text, f32 x0, f32 y0, f32 size);
-f32 text_width(u64 length, f32 size);
 /**
  * - Event Listener
  * - Externally-defined function

@@ -3,11 +3,13 @@
 
 #include "types.h"
 #include "window.h"
+#include "math.number.h"
 
-#define CHUNK_SIZE 16
 #define TILE_SIZE 60
 #define TILEMAP_VISIBLE_X ((f32)WINDOW_WIDTH / (f32)TILE_SIZE)
 #define TILEMAP_VISIBLE_Y ((f32)WINDOW_HEIGHT / (f32)TILE_SIZE)
+#define TILE_X_NDC ((f32)TILE_SIZE * WINDOW_NDC_X)
+#define TILE_Y_NDC ((f32)TILE_SIZE * WINDOW_NDC_Y)
 
 #define tilemap_index(layer, tile_x, tile_y) (layer * tilemap.area + tile_y * tilemap.width + tile_x)
 #define tilemap_tile(layer, tile_x, tile_y) tilemap.tiles[tilemap_index(layer, tile_x, tile_y)]
@@ -17,39 +19,20 @@ typedef enum tile_flag_t {
   TILE_Y_FLIP = 1 << 1,
   TILE_FLAG_MAX = TILE_X_FLIP | TILE_Y_FLIP
 } tile_flag_t;
-
 typedef struct tile_t {
   u8 id;
   u8 flags; // tile_flag_t
 } tile_t;
-typedef enum chunk_position_t {
-  CHUNK_TOP_LEFT,
-  CHUNK_TOP,
-  CHUNK_TOP_RIGHT,
-  CHUNK_LEFT,
-  CHUNK_CENTER,
-  CHUNK_RIGHT,
-  CHUNK_BOTTOM_LEFT,
-  CHUNK_BOTTOM,
-  CHUNK_BOTTOM_RIGHT,
-  // MAX
-  CHUNK_MAX
-} chunk_position_t;
 typedef enum layer_t {
-  LAYER_0,
-  LAYER_1,
-  LAYER_2,
+  LAYER_BACK,
+  LAYER_BUILDING,
+  LAYER_FRONT,
   LAYER_MAX
 } layer_t;
-typedef tile_t block_t[4];
-typedef block_t chunk_t[CHUNK_SIZE][CHUNK_SIZE][LAYER_MAX]; // [x][y][layer]
 typedef struct tilemap_t {
-  bool loaded;
-  u8 layers;
+  tile_t* tiles; // [x][y][layer]
   u8 width;
   u8 height;
-  u16 area;
-  chunk_t chunks[CHUNK_MAX];
   // camera_movement
   vec2_t start_offset;
   vec2_t target_offset;
@@ -75,7 +58,14 @@ void tilemap_onkeypress();
 void tilemap_draw();
 void tilemap_set_player(f32 x, f32 y);
 void tilemap_moveto(f32 x, f32 y);
-void tilemap_import(const block_t* tiles, u8 width, u8 height);
+
+void tile_draw(
+  f32 x0, f32 y0, f32 x1, f32 y1,
+  u8 tile_x, u8 tile_y,
+  u8 flags
+);
+void text_draw(const char* text, f32 x0, f32 y0, f32 size);
+f32 text_width(u64 length, f32 size);
 
 
 #endif

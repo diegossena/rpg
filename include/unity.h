@@ -11,6 +11,7 @@
 #include "math.number.h"
 #include "titlescreen.scene.h"
 #include "transition.scene.h"
+#include "hero_home_2f.h"
 
 #include "memory.c"
 #include "memory.win32.c"
@@ -29,3 +30,4 @@
 #include "tilemap.c"
 #include "titlescreen.scene.c"
 #include "transition.scene.c"
+#include "hero_home_2f.c"

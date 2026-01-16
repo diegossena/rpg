@@ -6,12 +6,11 @@ void tilemap_load() {
   window_bg_color = (rgba_t) { 0.f, 0.f, 0.f, 1.f };
   const u16 tilemap_rendered_x = math_ceil(TILEMAP_VISIBLE_X) + 1;
   const u16 tilemap_rendered_y = math_ceil(TILEMAP_VISIBLE_Y) + 1;
-  const u8 rendered_tiles = tilemap_rendered_x * tilemap_rendered_y * LAYER_MAX;
+  const u8 rendered_tiles = LAYER_MAX * tilemap_rendered_x * tilemap_rendered_y;
   window_reserve(
     vertices_capacity + (rendered_tiles + 1) * 4,
     indexes_capacity + (rendered_tiles + 1) * 6
   );
-  tilemap.loaded = true;
 }
 void tilemap_moveto(f32 x, f32 y) {
   tilemap.move_timer = 0;
@@ -47,33 +46,9 @@ void tilemap_onkeypress() {
     }
   }
 }
-void tilemap_import(const block_t* tiles, u8 width, u8 height) {
-  const u16 area = width * height;
-  const u64 capacity = area * sizeof(block_t) * LAYER_MAX;
-  void* block = 0;
-  if (tilemap.area != 0) {
-    if (tilemap.area != area) {
-      block = memory_realloc(tilemap.chunks, capacity);
-    }
-  } else {
-    block = memory_alloc(capacity);
-  }
-  if (!block) {
-    console_cwrite("Error: tilemap_import memory_alloc ERR_NOT_ENOUGH_MEMORY");
-  }
-  tilemap.chunks = block;
-  memory_copy(tilemap.chunks, tiles, capacity);
-  tilemap.width = width;
-  tilemap.height = height;
-  tilemap.area = area;
-}
 void tilemap_set_player(f32 x, f32 y) {
   tilemap.offset.x = x - TILEMAP_VISIBLE_X / 2 + .5f;
   tilemap.offset.y = y - TILEMAP_VISIBLE_Y / 2 + .5f;
-  console_fwrite("tilemap_set_player %f %f %f %f\n",
-    x, y,
-    tilemap.offset.x, tilemap.offset.y
-  );
 }
 void tilemap_unload() {
   const u16 tilemap_rendered_x = math_ceil(TILEMAP_VISIBLE_X) + 1;
@@ -83,11 +58,11 @@ void tilemap_unload() {
     vertices_capacity - (rendered_tiles + 1) * 4,
     indexes_capacity - (rendered_tiles + 1) * 6
   );
-  memory_free(tilemap.chunks);
-  tilemap.loaded = false;
+  memory_free(tilemap.tiles);
+  tilemap.tiles = 0;
 }
 void tilemap_draw() {
-  // moveto_update
+  // tilemap_moveto
   if (tilemap.moving) {
     tilemap.move_timer += window_deltatime;
     f32 progress = tilemap.move_timer / tilemap.move_duration;
@@ -99,25 +74,24 @@ void tilemap_draw() {
     tilemap.offset.y = (tilemap.target_offset.y - tilemap.start_offset.y) * progress + tilemap.start_offset.y;
   }
   // draw
-  const f32 tile_ndc_pixel_x = TILE_SIZE * WINDOW_NDC_X;
-  const f32 tile_ndc_pixel_y = TILE_SIZE * WINDOW_NDC_Y;
+  const u16 area = tilemap.width * tilemap.height;
   const u16 tilemap_rendered_x = math_ceil(TILEMAP_VISIBLE_X) + 1;
   const u16 tilemap_rendered_y = math_ceil(TILEMAP_VISIBLE_Y) + 1;
   const i16 start_x = (i16)math_floor(tilemap.offset.x);
   const i16 start_y = (i16)math_floor(tilemap.offset.y);
   const i16 end_x = start_x + tilemap_rendered_x;
   const i16 end_y = start_y + tilemap_rendered_y;
-  const f32 start_x0 = -1.f - (tilemap.offset.x - start_x) * tile_ndc_pixel_x;
-  const f32 start_y0 = 1.f + (tilemap.offset.y - start_y) * tile_ndc_pixel_y;
-  for (u8 layer = 0; layer < LAYER_MAX; layer++) {
-    f32 x0, y0, x1, y1;
+  const f32 start_x0 = -1.f - (tilemap.offset.x - start_x) * TILE_X_NDC;
+  const f32 start_y0 = 1.f + (tilemap.offset.y - start_y) * TILE_Y_NDC;
+  f32 x0, y0, x1, y1;
+  for (u8 layer = 0; layer < 1; layer++) {
 #ifndef PLAYER_HIDDEN
     if (layer == 2) {
       // player_draw
-      x0 = -tile_ndc_pixel_x / 2;
-      y0 = tile_ndc_pixel_y / 2;
-      x1 = -x0;
-      y1 = -y0;
+      f32 x0 = -TILE_X_NDC / 2;
+      f32 y0 = TILE_Y_NDC / 2;
+      x1 = x0 + TILE_X_NDC;
+      y1 = y0 - TILE_Y_NDC;
       window_rect_fill(
         x0, y0, x1, y1,
         1, 0, 0, 1
@@ -126,67 +100,20 @@ void tilemap_draw() {
 #endif
     x0 = start_x0;
     for (i16 x = start_x; x < end_x; x++) {
-      x1 = x0 + tile_ndc_pixel_x;
+      x1 = x0 + TILE_X_NDC;
       y0 = start_y0;
       for (i16 y = start_y; y < end_y; y++) {
-        y1 = y0 - tile_ndc_pixel_y;
-        // chunk_draw
-        block_t* block = (x >= 0 && x < tilemap.width) && (y >= 0 && y < tilemap.height)
-          ? &tilemap_tile(layer, x, y)
-          : 0;
-        if (block != 0) {
-          u8 tile_x;
-          u8 tile_y;
-          // top_left
-          if (block->top_left.id) {
-            tile_x = (block->top_left.id - 1) % 10;
-            tile_y = math_ceil((f32)block->top_left.id / 10.f) - 1.f;
+        y1 = y0 - TILE_Y_NDC;
+        // tile_draw
+        if (x >= 0 && x < tilemap.width && y >= 0 && y < tilemap.height) {
+          const tile_t tile = tilemap.tiles[layer * area + y * tilemap.width + x];
+          if (tile.id != 0) {
+            u8 tile_x = (tile.id - 1) % 10;
+            u8 tile_y = math_ceil((f32)tile.id / 10.f) - 1.f;
             tile_draw(
-              x0,
-              y0,
-              x1 - tile_ndc_pixel_x / 2,
-              y1 + tile_ndc_pixel_y / 2,
+              x0, y0, x1, y1,
               tile_x, tile_y,
-              block->top_left.flags
-            );
-          }
-          // top_right
-          if (block->top_right.id) {
-            tile_x = (block->top_right.id - 1) % 10;
-            tile_y = math_ceil((f32)block->top_right.id / 10.f) - 1.f;
-            tile_draw(
-              x0 + tile_ndc_pixel_x / 2,
-              y0,
-              x1,
-              y1 + tile_ndc_pixel_y / 2,
-              tile_x, tile_y,
-              block->top_right.flags
-            );
-          }
-          // bottom_left
-          if (block->bottom_left.id) {
-            tile_x = (block->bottom_left.id - 1) % 10;
-            tile_y = math_ceil((f32)block->bottom_left.id / 10.f) - 1.f;
-            tile_draw(
-              x0,
-              y0 - tile_ndc_pixel_y / 2,
-              x1 - tile_ndc_pixel_x / 2,
-              y1,
-              tile_x, tile_y,
-              block->bottom_left.flags
-            );
-          }
-          // bottom_right
-          if (block->bottom_right.id) {
-            tile_x = (block->bottom_right.id - 1) % 10;
-            tile_y = math_ceil((f32)block->bottom_right.id / 10.f) - 1.f;
-            tile_draw(
-              x0 + tile_ndc_pixel_x / 2,
-              y0 - tile_ndc_pixel_y / 2,
-              x1,
-              y1,
-              tile_x, tile_y,
-              block->bottom_right.flags
+              tile.flags
             );
           }
         }
@@ -194,5 +121,45 @@ void tilemap_draw() {
       }
       x0 = x1;
     }
+  }
+}
+
+void tile_draw(
+  f32 x0, f32 y0, f32 x1, f32 y1,
+  u8 x, u8 y,
+  u8 flags
+) {
+  const f32 atlas_ngc_per_px = (1.f / ATLAS_WIDTH) * ATLAS_TILE_SIZE;
+  const f32 u0 = atlas_ngc_per_px * x;
+  const f32 v0 = atlas_ngc_per_px * y;
+  const f32 u1 = u0 + atlas_ngc_per_px;
+  const f32 v1 = v0 + atlas_ngc_per_px;
+  window_rect_draw(
+    x0, y0, x1, y1,
+    flags & TILE_X_FLIP ? u1 : u0,
+    flags & TILE_Y_FLIP ? v1 : v0,
+    flags & TILE_X_FLIP ? u0 : u1,
+    flags & TILE_Y_FLIP ? v0 : v1
+  );
+}
+f32 text_width(u64 length, f32 size) {
+  const f32 tile_pixel = size / ATLAS_TILE_SIZE;
+  const f32 spacing = (size - tile_pixel * 3) * WINDOW_NDC_X;
+  return spacing * length;
+}
+void text_draw(const char* text, f32 x0, f32 y0, f32 size) {
+  const f32 tile_pixel = size / ATLAS_TILE_SIZE;
+  const f32 spacing = (size - tile_pixel * 3) * WINDOW_NDC_X;
+  const f32 y1 = y0 - WINDOW_NDC_Y * size;
+  x0 -= tile_pixel * WINDOW_NDC_X * 2;
+  while (*text != '\0') {
+    if (*text >= 'A' && *text <= 'Z') {
+      u8 tile_x = *text - 'A';
+      const f32 x1 = x0 + WINDOW_NDC_X * size;
+      // draw
+      tile_draw(x0, y0, x1, y1, tile_x, 0, 0);
+    }
+    x0 += spacing;
+    ++text;
   }
 }

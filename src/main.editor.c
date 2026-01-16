@@ -11,18 +11,58 @@ u8 cursor_tile = 0;
 u8 cursor_layer = 0;
 u8 cursor_flags = 0;
 
-void window_onkeypress() {
-  if (tilemap.loaded) {
-    tilemap_onkeypress();
-  }
-}
+void window_onkeypress() {}
 void window_onkeydown(key_t key) {
+  const u64 area = tilemap.width * tilemap.height;
   switch (key) {
+    case KEY_UP:
+      tilemap.offset.y -= 1.f;
+      console_fwrite("offset[%d, %d] [%f, %f]\n",
+        (i16)(tilemap.offset.x + TILEMAP_VISIBLE_X / 2 - .5f),
+        (i16)(tilemap.offset.y + TILEMAP_VISIBLE_Y / 2 - .5f),
+        tilemap.offset.x + TILEMAP_VISIBLE_X / 2 - .5f,
+        tilemap.offset.y + TILEMAP_VISIBLE_Y / 2 - .5f
+      );
+      break;
+    case KEY_DOWN:
+      tilemap.offset.y += 1.f;
+      console_fwrite("offset[%d, %d] [%f, %f]\n",
+        (i16)(tilemap.offset.x + TILEMAP_VISIBLE_X / 2 - .5f),
+        (i16)(tilemap.offset.y + TILEMAP_VISIBLE_Y / 2 - .5f),
+        tilemap.offset.x + TILEMAP_VISIBLE_X / 2 - .5f,
+        tilemap.offset.y + TILEMAP_VISIBLE_Y / 2 - .5f
+      );
+      break;
+    case KEY_LEFT:
+      tilemap.offset.x -= 1.f;
+      console_fwrite("offset[%d, %d] [%f, %f]\n",
+        (i16)(tilemap.offset.x + TILEMAP_VISIBLE_X / 2 - .5f),
+        (i16)(tilemap.offset.y + TILEMAP_VISIBLE_Y / 2 - .5f),
+        tilemap.offset.x + TILEMAP_VISIBLE_X / 2 - .5f,
+        tilemap.offset.y + TILEMAP_VISIBLE_Y / 2 - .5f
+      );
+      break;
+    case KEY_RIGHT:
+      tilemap.offset.x += 1.f;
+      console_fwrite("offset[%d, %d] [%f, %f]\n",
+        (i16)(tilemap.offset.x + TILEMAP_VISIBLE_X / 2 - .5f),
+        (i16)(tilemap.offset.y + TILEMAP_VISIBLE_Y / 2 - .5f),
+        tilemap.offset.x + TILEMAP_VISIBLE_X / 2 - .5f,
+        tilemap.offset.y + TILEMAP_VISIBLE_Y / 2 - .5f
+      );
+      break;
     case KEY_R:
       cursor_flags = (cursor_flags + 1) % TILE_FLAG_MAX;
       break;
-    case KEY_ENTER:
+    case KEY_ENTER: {
+      i16 x = tilemap.offset.x + TILEMAP_VISIBLE_X / 2 - .5f;
+      i16 y = tilemap.offset.y + TILEMAP_VISIBLE_Y / 2 - .5f;
+      if (x >= 0 && x < tilemap.width && y >= 0 && y < tilemap.height) {
+        console_fwrite("Enter %d %d\n", x, y);
+        tilemap.tiles[cursor_layer * area + y * tilemap.width + x] = (tile_t) { cursor_tile, cursor_flags };
+      }
       break;
+    }
     case KEY_ADD:
       ++cursor_tile;
       console_fwrite("tile_id %u\n", cursor_tile);
@@ -47,41 +87,28 @@ void window_onkeydown(key_t key) {
   }
 }
 void window_onrender() {
-  if (tilemap.loaded) {
+  if (tilemap.tiles) {
     tilemap_draw();
   }
   // cursor_draw
-  const f32 tile_ndc_pixel_x = TILE_SIZE * WINDOW_NDC_X;
-  const f32 tile_ndc_pixel_y = TILE_SIZE * WINDOW_NDC_Y;
-  f32 x0 = -tile_ndc_pixel_x / 2;
-  f32 y0 = tile_ndc_pixel_y / 2;
-  f32 x1 = -x0;
-  f32 y1 = -y0;
+  f32 x0 = -TILE_X_NDC / 2;
+  f32 y0 = TILE_Y_NDC / 2;
   u8 tile_x = (cursor_tile - 1) % 10;
   u8 tile_y = math_ceil((f32)cursor_tile / 10.f) - 1.f;
-  i16 player = 0;
   tile_draw(
     x0,
     y0,
-    x1 - tile_ndc_pixel_x / 2,
-    y1 + tile_ndc_pixel_y / 2,
+    x0 + TILE_X_NDC,
+    y0 - TILE_Y_NDC,
     tile_x, tile_y,
     cursor_flags
-  );
-  console_fwrite(
-    "tile %f %f\n",
-    tilemap.offset.x + TILEMAP_VISIBLE_X / 2 + .5f - 1,
-    tilemap.offset.y + TILEMAP_VISIBLE_Y / 2 + .5f - 1
   );
 }
 
 
 i32 main(i32 argc, char** argv) {
-  console_fwrite("TILEMAP_VISIBLE_X %f\n", TILEMAP_VISIBLE_X);
-  console_fwrite("TILEMAP_VISIBLE_Y %f\n", TILEMAP_VISIBLE_Y);
-  return 0;
   window_startup("RPG", "share/atlas.bin");
-  tilemap_load();
+  hero_home_2f();
   window_run();
   return 0;
 }

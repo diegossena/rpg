@@ -16,5 +16,5 @@ const ps_cso = '{ '
     .join(', ')
   + ' };'
 
-console.log('VS', vs_cso)
+console.log('VS', vs_cso, '\n')
 console.log('PS', ps_cso)
