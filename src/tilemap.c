@@ -74,7 +74,7 @@ void tilemap_draw() {
     tilemap.offset.y = (tilemap.target_offset.y - tilemap.start_offset.y) * progress + tilemap.start_offset.y;
   }
   // draw
-  const u16 area = tilemap.width * tilemap.height;
+  const u64 area = tilemap.width * tilemap.height;
   const u16 tilemap_rendered_x = math_ceil(TILEMAP_VISIBLE_X) + 1;
   const u16 tilemap_rendered_y = math_ceil(TILEMAP_VISIBLE_Y) + 1;
   const i16 start_x = (i16)math_floor(tilemap.offset.x);
@@ -84,19 +84,19 @@ void tilemap_draw() {
   const f32 start_x0 = -1.f - (tilemap.offset.x - start_x) * TILE_X_NDC;
   const f32 start_y0 = 1.f + (tilemap.offset.y - start_y) * TILE_Y_NDC;
   f32 x0, y0, x1, y1;
-  for (u8 layer = 0; layer < 1; layer++) {
+  for (u8 layer = 0; layer < LAYER_MAX; layer++) {
 #ifndef PLAYER_HIDDEN
-    if (layer == 2) {
-      // player_draw
-      f32 x0 = -TILE_X_NDC / 2;
-      f32 y0 = TILE_Y_NDC / 2;
-      x1 = x0 + TILE_X_NDC;
-      y1 = y0 - TILE_Y_NDC;
-      window_rect_fill(
-        x0, y0, x1, y1,
-        1, 0, 0, 1
-      );
-    }
+    // player_draw
+    // if (layer == LAYER_2) {
+    //   x0 = -TILE_X_NDC / 2;
+    //   y0 = TILE_Y_NDC / 2;
+    //   x1 = x0 + TILE_X_NDC;
+    //   y1 = y0 - TILE_Y_NDC;
+    //   window_rect_fill(
+    //     x0, y0, x1, y1,
+    //     1, 0, 0, 1
+    //   );
+    // }
 #endif
     x0 = start_x0;
     for (i16 x = start_x; x < end_x; x++) {
@@ -108,8 +108,8 @@ void tilemap_draw() {
         if (x >= 0 && x < tilemap.width && y >= 0 && y < tilemap.height) {
           const tile_t tile = tilemap.tiles[layer * area + y * tilemap.width + x];
           if (tile.id != 0) {
-            u8 tile_x = (tile.id - 1) % 10;
-            u8 tile_y = math_ceil((f32)tile.id / 10.f) - 1.f;
+            const u8 tile_x = (tile.id - 1) % (ATLAS_WIDTH / ATLAS_TILE_SIZE);
+            const u8 tile_y = math_ceil((f32)tile.id / (f32)(ATLAS_HEIGHT / ATLAS_TILE_SIZE)) - 1.f;
             tile_draw(
               x0, y0, x1, y1,
               tile_x, tile_y,
@@ -126,8 +126,7 @@ void tilemap_draw() {
 
 void tile_draw(
   f32 x0, f32 y0, f32 x1, f32 y1,
-  u8 x, u8 y,
-  u8 flags
+  u8 x, u8 y, u8 flags
 ) {
   const f32 atlas_ngc_per_px = (1.f / ATLAS_WIDTH) * ATLAS_TILE_SIZE;
   const f32 u0 = atlas_ngc_per_px * x;
@@ -154,10 +153,11 @@ void text_draw(const char* text, f32 x0, f32 y0, f32 size) {
   x0 -= tile_pixel * WINDOW_NDC_X * 2;
   while (*text != '\0') {
     if (*text >= 'A' && *text <= 'Z') {
-      u8 tile_x = *text - 'A';
+      u8 tile_id = *text - 'A' + 1;
+      u8 tile_x = (tile_id - 1) % (ATLAS_WIDTH / ATLAS_TILE_SIZE);
+      u8 tile_y = math_ceil((f32)tile_id / (f32)(ATLAS_HEIGHT / ATLAS_TILE_SIZE)) - 1.f;
       const f32 x1 = x0 + WINDOW_NDC_X * size;
-      // draw
-      tile_draw(x0, y0, x1, y1, tile_x, 0, 0);
+      tile_draw(x0, y0, x1, y1, tile_x, tile_y, 0);
     }
     x0 += spacing;
     ++text;

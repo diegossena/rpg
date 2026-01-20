@@ -1,9 +1,16 @@
 #define ATLAS_WIDTH 256
 #define ATLAS_HEIGHT 256
+#define ATLAS_TILE_SIZE 16
 #define WINDOW_WIDTH 1200
 #define WINDOW_HEIGHT 800
-#define ATLAS_TILE_SIZE 8
 
+#include "types.h"
+#include "window.h"
+#include "keyboard.h"
+#include "console.h"
+#include "memory.h"
+#include "tilemap.h"
+#include "hero_home_2f.h"
 #include "unity.h"
 
 u8 cursor_position = 0;
@@ -52,7 +59,8 @@ void window_onkeydown(key_t key) {
       );
       break;
     case KEY_R:
-      cursor_flags = (cursor_flags + 1) % TILE_FLAG_MAX;
+      cursor_flags = (cursor_flags + 1) % (TILE_FLAG_MAX + 1);
+      console_fwrite("flags %d\n", cursor_flags);
       break;
     case KEY_ENTER: {
       i16 x = tilemap.offset.x + TILEMAP_VISIBLE_X / 2 - .5f;
@@ -93,15 +101,11 @@ void window_onrender() {
   // cursor_draw
   f32 x0 = -TILE_X_NDC / 2;
   f32 y0 = TILE_Y_NDC / 2;
-  u8 tile_x = (cursor_tile - 1) % 10;
-  u8 tile_y = math_ceil((f32)cursor_tile / 10.f) - 1.f;
+  u8 tile_x = (cursor_tile - 1) % (ATLAS_WIDTH / ATLAS_TILE_SIZE);
+  u8 tile_y = math_ceil((f32)cursor_tile / (f32)(ATLAS_HEIGHT / ATLAS_TILE_SIZE)) - 1.f;
   tile_draw(
-    x0,
-    y0,
-    x0 + TILE_X_NDC,
-    y0 - TILE_Y_NDC,
-    tile_x, tile_y,
-    cursor_flags
+    x0, y0, x0 + TILE_X_NDC, y0 - TILE_Y_NDC,
+    tile_x, tile_y, cursor_flags
   );
 }
 

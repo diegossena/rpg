@@ -5,13 +5,14 @@
 #include "window.h"
 #include "math.number.h"
 
-#define TILE_SIZE 60
+#define TILE_SIZE 70
 #define TILEMAP_VISIBLE_X ((f32)WINDOW_WIDTH / (f32)TILE_SIZE)
 #define TILEMAP_VISIBLE_Y ((f32)WINDOW_HEIGHT / (f32)TILE_SIZE)
 #define TILE_X_NDC ((f32)TILE_SIZE * WINDOW_NDC_X)
 #define TILE_Y_NDC ((f32)TILE_SIZE * WINDOW_NDC_Y)
+#define tile_id_by_coord(x, y) (x) + (y) * 16 + 1
 
-#define tilemap_index(layer, tile_x, tile_y) (layer * tilemap.area + tile_y * tilemap.width + tile_x)
+#define tilemap_index(layer, tile_x, tile_y) (layer * area + tile_y * tilemap.width + tile_x)
 #define tilemap_tile(layer, tile_x, tile_y) tilemap.tiles[tilemap_index(layer, tile_x, tile_y)]
 
 typedef enum tile_flag_t {
@@ -24,9 +25,9 @@ typedef struct tile_t {
   u8 flags; // tile_flag_t
 } tile_t;
 typedef enum layer_t {
-  LAYER_BACK,
-  LAYER_BUILDING,
-  LAYER_FRONT,
+  LAYER_0,
+  LAYER_1,
+  LAYER_2,
   LAYER_MAX
 } layer_t;
 typedef struct tilemap_t {

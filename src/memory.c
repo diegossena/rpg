@@ -1,6 +1,5 @@
 #include "memory.h"
 
-
 void memory_fill(void* target, u8 value, u64 size) {
   while (size--)
     *(u8*)target++ = value;

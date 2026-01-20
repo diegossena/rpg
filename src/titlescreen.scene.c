@@ -29,7 +29,7 @@ void titlescreen_unload() {
 void titlescreen_onkeydown(key_t key) {
   switch (key) {
     case KEY_SPACE:
-      transition_load(titlescreen_unload, tilemap_load);
+      transition_load(titlescreen_unload, hero_home_2f);
       break;
     default:
       return;
